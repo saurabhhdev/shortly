@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>shortly. — URL Shortener</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        canvas: '#F8FAFC',
+                        surface: '#FFFFFF',
+                        border: '#E2E8F0',
+                        accent: {
+                            DEFAULT: '#F97316',
+                            hover: '#EA580C',
+                            subtle: '#FFF7ED',
+                        },
+                        txt: {
+                            primary: '#111827',
+                            secondary: '#64748B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- React 18 & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #F8FAFC;
+            color: #111827;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.16s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] text-[#111827] antialiased selection:bg-[#FFF7ED] selection:text-[#EA580C]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Clean inline SVG Icons
+        const LinkIcon = ({ className = "w-4 h-4 text-[#64748B]" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+        );
+
+        const CopyIcon = ({ className = "w-3.5 h-3.5" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10a2 2 0 00-2 2v3a2 2 0 002 2h10a2 2 0 002-2v-3a2 2 0 00-2-2z" />
+            </svg>
+        );
+
+        const CheckIcon = ({ className = "w-3.5 h-3.5 text-[#16A34A]" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+            </svg>
+        );
+
+        const ExternalLinkIcon = ({ className = "w-3 h-3 text-[#64748B]" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+        );
+
+        const StatsIcon = ({ className = "w-3.5 h-3.5 text-[#64748B]" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+        );
+
+        const RefreshIcon = ({ className = "w-3.5 h-3.5" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+        );
+
+        const TrendIcon = ({ className = "w-3.5 h-3.5 text-[#F97316]" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+        );
+
+        function App() {
+            const [urlInput, setUrlInput] = useState('');
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [errorMessage, setErrorMessage] = useState('');
+            const [recentResult, setRecentResult] = useState(null);
+            const [copiedKey, setCopiedKey] = useState(null);
+            const [links, setLinks] = useState([]);
+            const [isLoadingLinks, setIsLoadingLinks] = useState(true);
+            const [searchFilter, setSearchFilter] = useState('');
+            const [activeAnalytics, setActiveAnalytics] = useState(null);
+            const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false);
+
+            const origin = window.location.origin;
+
+            const loadLinks = async () => {
+                try {
+                    const res = await fetch('/url');
+                    if (res.ok) {
+                        const data = await res.json();
+                        setLinks(Array.isArray(data) ? data : []);
+                    }
+                } catch (err) {
+                    console.error('Failed to load links:', err);
+                } finally {
+                    setIsLoadingLinks(false);
+                }
+            };
+
+            useEffect(() => {
+                loadLinks();
+            }, []);
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setErrorMessage('');
+
+                const trimmed = urlInput.trim();
+                if (!trimmed) {
+                    setErrorMessage('Please enter a destination URL.');
+                    return;
+                }
+
+                let finalUrl = trimmed;
+                if (!/^https?:\/\//i.test(finalUrl)) {
+                    finalUrl = 'https://' + finalUrl;
+                }
+
+                setIsSubmitting(true);
+                try {
+                    const res = await fetch('/url', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ url: finalUrl })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        throw new Error(data.error || 'Failed to shorten URL');
+                    }
+
+                    setRecentResult({
+                        shortId: data.id,
+                        fullShortUrl: `${origin}/${data.id}`,
+                        originalUrl: finalUrl,
+                    });
+                    setUrlInput('');
+                    await loadLinks();
+                } catch (err) {
+                    setErrorMessage(err.message || 'Error shortening URL');
+                } finally {
+                    setIsSubmitting(false);
+                }
+            };
+
+            const handleCopy = (text, key) => {
+                navigator.clipboard.writeText(text);
+                setCopiedKey(key);
+                setTimeout(() => setCopiedKey(null), 2000);
+            };
+
+            const openAnalytics = async (shortId) => {
+                setIsLoadingAnalytics(true);
+                setActiveAnalytics({ shortId });
+                try {
+                    const res = await fetch(`/url/analytics/${shortId}`);
+                    const data = await res.json();
+                    if (res.ok) {
+                        setActiveAnalytics({ shortId, ...data });
+                    } else {
+                        setActiveAnalytics({ shortId, error: data.error || 'Could not fetch stats' });
+                    }
+                } catch (err) {
+                    setActiveAnalytics({ shortId, error: 'Network error fetching stats' });
+                } finally {
+                    setIsLoadingAnalytics(false);
+                }
+            };
+
+            const filteredLinks = links.filter((item) => {
+                const query = searchFilter.toLowerCase();
+                return (
+                    (item.shortId && item.shortId.toLowerCase().includes(query)) ||
+                    (item.redirectURL && item.redirectURL.toLowerCase().includes(query))
+                );
+            });
+
+            // Calculate real statistics from data
+            const totalLinks = links.length;
+            const totalClicks = links.reduce((sum, item) => sum + ((item.visitHistory && item.visitHistory.length) || 0), 0);
+            const activeLinksCount = links.filter(item => item.shortId).length;
+            const latestCreatedDate = links.length > 0 && links[0].createdAt 
+                ? new Date(links[0].createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                : '—';
+
+            const formatDate = (dateString) => {
+                if (!dateString) return '—';
+                const date = new Date(dateString);
+                return date.toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#111827]">
+                    {/* Header */}
+                    <header className="border-b border-[#E2E8F0] bg-white sticky top-0 z-20">
+                        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-7 h-7 rounded-lg bg-[#F97316] text-white flex items-center justify-center shadow-xs">
+                                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                    </svg>
+                                </div>
+                                <span className="font-semibold text-base tracking-tight text-[#111827]">
+                                    shortly.
+                                </span>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Container */}
+                    <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-6">
+                        {/* Page Introduction */}
+                        <div className="space-y-1">
+                            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111827]">
+                                shortly.
+                            </h1>
+                            <p className="text-sm text-[#64748B]">
+                                Fast, minimal link shortening and real-time analytics.
+                            </p>
+                        </div>
+
+                        {/* Real Statistics Cards Grid */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-none">
+                                <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
+                                    <span>Total Links</span>
+                                    <LinkIcon className="w-3.5 h-3.5 text-[#64748B]" />
+                                </div>
+                                <div className="mt-2 text-2xl font-bold tracking-tight text-[#111827]">
+                                    {totalLinks}
+                                </div>
+                            </div>
+
+                            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-none">
+                                <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
+                                    <span>Total Clicks</span>
+                                    <TrendIcon className="w-3.5 h-3.5 text-[#F97316]" />
+                                </div>
+                                <div className="mt-2 text-2xl font-bold tracking-tight text-[#111827]">
+                                    {totalClicks}
+                                </div>
+                            </div>
+
+                            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-none">
+                                <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
+                                    <span>Active Links</span>
+                                    <span className="w-2 h-2 rounded-full bg-[#16A34A]"></span>
+                                </div>
+                                <div className="mt-2 text-2xl font-bold tracking-tight text-[#111827]">
+                                    {activeLinksCount}
+                                </div>
+                            </div>
+
+                            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-none">
+                                <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
+                                    <span>Latest Entry</span>
+                                    <StatsIcon className="w-3.5 h-3.5 text-[#64748B]" />
+                                </div>
+                                <div className="mt-2 text-base sm:text-lg font-semibold tracking-tight text-[#111827] truncate">
+                                    {latestCreatedDate}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* URL Creation Panel */}
+                        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-4 shadow-none">
+                            <form onSubmit={handleSubmit} className="space-y-3">
+                                <div>
+                                    <label htmlFor="url-input" className="block text-xs font-medium text-[#111827] mb-1.5">
+                                        Paste or write your link here
+                                    </label>
+                                    <div className="flex flex-col sm:flex-row gap-2.5">
+                                        <div className="relative flex-1">
+                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                <LinkIcon />
+                                            </div>
+                                            <input
+                                                id="url-input"
+                                                type="text"
+                                                value={urlInput}
+                                                onChange={(e) => setUrlInput(e.target.value)}
+                                                placeholder="Paste or write your link here (e.g. https://...)"
+                                                disabled={isSubmitting}
+                                                className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#E2E8F0] rounded-lg text-sm text-[#111827] placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#F97316] focus:border-[#F97316] disabled:bg-[#F8FAFC] transition"
+                                            />
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            disabled={isSubmitting}
+                                            className="inline-flex items-center justify-center px-5 py-2.5 bg-[#F97316] hover:bg-[#EA580C] text-white text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-[#F97316] disabled:opacity-50 transition shrink-0 shadow-xs"
+                                        >
+                                            {isSubmitting ? (
+                                                <span className="flex items-center gap-2">
+                                                    <svg className="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+                                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                                    </svg>
+                                                    Shortening...
+                                                </span>
+                                            ) : (
+                                                'Create short link'
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {errorMessage && (
+                                    <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">
+                                        {errorMessage}
+                                    </div>
+                                )}
+                            </form>
+
+                            {/* Generated Link Success State */}
+                            {recentResult && (
+                                <div className="pt-4 border-t border-[#E2E8F0] animate-fade-in">
+                                    <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="min-w-0 space-y-0.5">
+                                            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#EA580C]">
+                                                Generated short link
+                                            </div>
+                                            <div className="font-mono text-sm font-semibold text-[#111827] truncate">
+                                                {recentResult.fullShortUrl}
+                                            </div>
+                                            <div className="text-xs text-[#64748B] truncate max-w-sm sm:max-w-md">
+                                                {recentResult.originalUrl}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopy(recentResult.fullShortUrl, 'recent')}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-medium text-[#111827] rounded-lg transition"
+                                            >
+                                                {copiedKey === 'recent' ? <CheckIcon /> : <CopyIcon />}
+                                                <span>{copiedKey === 'recent' ? 'Copied to clipboard' : 'Copy link'}</span>
+                                            </button>
+                                            <a
+                                                href={recentResult.fullShortUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#F97316] hover:bg-[#EA580C] text-xs font-medium text-white rounded-lg transition"
+                                            >
+                                                Visit
+                                                <ExternalLinkIcon className="text-white/90" />
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Link Management Section */}
+                        <div className="space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div className="flex items-center gap-2">
+                                    <h2 className="text-base font-semibold text-[#111827]">
+                                        Links
+                                    </h2>
+                                    <span className="text-xs font-medium text-[#64748B] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded-full">
+                                        {links.length}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        placeholder="Filter links..."
+                                        value={searchFilter}
+                                        onChange={(e) => setSearchFilter(e.target.value)}
+                                        className="px-2.5 py-1.5 bg-white border border-[#E2E8F0] rounded-lg text-xs text-[#111827] placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#F97316] focus:border-[#F97316] transition w-full sm:w-48"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={loadLinks}
+                                        title="Refresh links"
+                                        className="p-1.5 bg-white border border-[#E2E8F0] rounded-lg text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC] transition"
+                                    >
+                                        <RefreshIcon />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Table / List Container */}
+                            <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-none">
+                                {isLoadingLinks ? (
+                                    <div className="py-12 text-center text-xs text-[#64748B]">
+                                        Loading your links...
+                                    </div>
+                                ) : filteredLinks.length === 0 ? (
+                                    <div className="py-12 text-center space-y-1">
+                                        <p className="text-xs font-medium text-[#111827]">
+                                            {searchFilter ? 'No links match your filter.' : 'No shortened links yet.'}
+                                        </p>
+                                        {!searchFilter && (
+                                            <p className="text-xs text-[#64748B]">
+                                                Enter a destination URL above to create your first short link.
+                                            </p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="divide-y divide-[#E2E8F0]">
+                                        {/* Desktop Table Header */}
+                                        <div className="hidden md:grid md:grid-cols-12 gap-4 px-4 py-2.5 bg-[#F8FAFC] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                                            <div className="col-span-3">Short Link</div>
+                                            <div className="col-span-5">Destination</div>
+                                            <div className="col-span-2">Created</div>
+                                            <div className="col-span-2 text-right">Actions</div>
+                                        </div>
+
+                                        {/* Rows */}
+                                        {filteredLinks.map((item) => {
+                                            const fullUrl = `${origin}/${item.shortId}`;
+                                            const clickCount = (item.visitHistory && item.visitHistory.length) || 0;
+
+                                            return (
+                                                <div
+                                                    key={item._id || item.shortId}
+                                                    className="p-4 md:px-4 md:py-3.5 md:grid md:grid-cols-12 md:gap-4 md:items-center hover:bg-[#F8FAFC] transition flex flex-col gap-2.5"
+                                                >
+                                                    {/* Short link */}
+                                                    <div className="md:col-span-3 min-w-0">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <a
+                                                                href={fullUrl}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="font-mono text-xs font-semibold text-[#EA580C] hover:text-[#C2410C] hover:underline truncate inline-flex items-center gap-1"
+                                                            >
+                                                                /{item.shortId}
+                                                                <ExternalLinkIcon />
+                                                            </a>
+                                                            <span className="md:hidden text-[11px] text-[#C2410C] bg-[#FFF7ED] px-1.5 py-0.5 rounded border border-[#FED7AA]">
+                                                                {clickCount} {clickCount === 1 ? 'click' : 'clicks'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Destination */}
+                                                    <div className="md:col-span-5 min-w-0">
+                                                        <div
+                                                            className="text-xs text-[#64748B] truncate"
+                                                            title={item.redirectURL}
+                                                        >
+                                                            {item.redirectURL}
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Date & Desktop Click Count */}
+                                                    <div className="md:col-span-2 text-xs text-[#64748B] flex items-center gap-2">
+                                                        <span>{formatDate(item.createdAt)}</span>
+                                                        <span className="hidden md:inline-flex text-[11px] font-medium text-[#C2410C] bg-[#FFF7ED] px-2 py-0.5 rounded-full border border-[#FED7AA]">
+                                                            {clickCount}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Actions */}
+                                                    <div className="md:col-span-2 flex items-center justify-start md:justify-end gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCopy(fullUrl, item.shortId)}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-medium text-[#111827] rounded-lg transition"
+                                                            title="Copy short link"
+                                                        >
+                                                            {copiedKey === item.shortId ? <CheckIcon /> : <CopyIcon />}
+                                                            <span>{copiedKey === item.shortId ? 'Copied' : 'Copy'}</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openAnalytics(item.shortId)}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-medium text-[#64748B] hover:text-[#111827] rounded-lg transition"
+                                                            title="View click statistics"
+                                                        >
+                                                            <StatsIcon />
+                                                            <span className="hidden sm:inline">Stats</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </main>
+
+                    {/* Analytics Modal */}
+                    {activeAnalytics && (
+                        <div className="fixed inset-0 z-50 bg-[#111827]/25 backdrop-blur-[2px] flex items-center justify-center p-4">
+                            <div className="w-full max-w-sm rounded-xl bg-white border border-[#E2E8F0] shadow-lg p-5 space-y-4 animate-fade-in">
+                                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+                                    <div>
+                                        <h3 className="text-sm font-semibold text-[#111827]">Link Statistics</h3>
+                                        <p className="font-mono text-xs text-[#EA580C]">/{activeAnalytics.shortId}</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveAnalytics(null)}
+                                        className="text-[#64748B] hover:text-[#111827] p-1 rounded-lg hover:bg-[#F8FAFC] transition text-sm"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+
+                                {isLoadingAnalytics ? (
+                                    <div className="py-6 text-center text-xs text-[#64748B]">
+                                        Loading analytics...
+                                    </div>
+                                ) : activeAnalytics.error ? (
+                                    <div className="p-3 rounded-lg bg-rose-50 text-rose-700 text-xs">
+                                        {activeAnalytics.error}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        <div className="p-3 bg-[#FFF7ED] border border-[#FED7AA] rounded-lg flex items-center justify-between">
+                                            <span className="text-xs font-medium text-[#64748B]">Total Clicks Recorded</span>
+                                            <span className="text-2xl font-bold text-[#EA580C]">
+                                                {activeAnalytics.totalClicks ?? 0}
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <div className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                                                Visit Timestamps
+                                            </div>
+                                            <div className="max-h-40 overflow-y-auto space-y-1 text-xs border border-[#E2E8F0] rounded-lg p-2 divide-y divide-[#E2E8F0]">
+                                                {(!activeAnalytics.analytics || activeAnalytics.analytics.length === 0) ? (
+                                                    <div className="py-3 text-center text-[#64748B] italic">
+                                                        No visits recorded yet.
+                                                    </div>
+                                                ) : (
+                                                    activeAnalytics.analytics.slice().reverse().map((entry, idx) => (
+                                                        <div key={idx} className="py-1.5 flex justify-between text-[#64748B] text-[11px]">
+                                                            <span className="font-mono text-[#64748B]">#{activeAnalytics.analytics.length - idx}</span>
+                                                            <span>{new Date(entry.timeStamp).toLocaleString()}</span>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveAnalytics(null)}
+                                        className="w-full py-2 bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-medium text-[#111827] rounded-lg transition"
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
