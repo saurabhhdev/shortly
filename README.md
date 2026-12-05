@@ -1,37 +1,27 @@
 # shortly.
 
-> A minimal, fast, and modern URL shortener with real-time click analytics. Built with Node.js, Express, MongoDB, and a sleek React & Tailwind CSS dashboard.
+A minimal URL shortener with click-timestamp analytics built with Node.js, Express, MongoDB, and a single-page React and Tailwind CSS dashboard.
 
----
+## Overview
 
-## ✦ Overview
+**shortly.** converts long URLs into short links and provides a single-page dashboard (`public/index.html`) to track total clicks and visit timestamps in MongoDB.
 
-**shortly.** transforms long, complex URLs into clean, lightning-fast short links. It features an integrated developer-friendly SaaS dashboard that tracks total clicks and individual visit timestamps without requiring heavyweight third-party analytics libraries.
+## Features
 
----
+- **URL Shortening:** Generates short identifiers for submitted URLs.
+- **Click Analytics:** Tracks total visits and timestamp logs per shortened link.
+- **Single-Page Dashboard:** Built with React 18 and Tailwind CSS (loaded via CDN in `public/index.html`).
+- **Copy & Quick Test:** One-click clipboard copy and direct redirect testing.
+- **Search & Filter:** Filter saved links by short code or destination URL.
+- **REST API:** Express backend with separated routes, controllers, and Mongoose models.
 
-## ⚡ Features
+## Tech Stack
 
-- **Fast URL Shortening**: Instant short link generation using collision-resistant unique identifiers.
-- **Real-Time Click Analytics**: Tracks total visits and exact timestamp logs for every shortened link.
-- **Modern Productivity SaaS UI**: Minimal, distraction-free interface built with React and Tailwind CSS.
-- **1-Click Copy & Quick Test**: Copy shortened links to the clipboard with visual confirmation and open redirects in a new tab.
-- **Search & Filter**: Search through your saved links by short code or destination URL.
-- **RESTful API**: Clean Express backend with decoupled routes, controllers, and models.
-- **Database Persistence**: Persistent storage powered by MongoDB and Mongoose.
+- **Backend:** Node.js, Express, MongoDB, Mongoose
+- **Frontend:** React 18, Tailwind CSS (via CDN in `public/index.html`)
+- **Tooling:** `nodemon`, `nanoid`, `shortid`
 
----
-
-## 🛠️ Tech Stack
-
-- **Backend**: [Node.js](https://nodejs.org/) & [Express.js](https://expressjs.com/) (ES Modules)
-- **Database**: [MongoDB](https://www.mongodb.com/) via [Mongoose](https://mongoosejs.com/)
-- **Frontend**: [React 18](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Inter Font](https://fonts.google.com/specimen/Inter)
-- **Tooling**: [nodemon](https://nodemon.io/), [shortid](https://www.npmjs.com/package/shortid)
-
----
-
-## 📁 Project Structure
+## Project Structure
 
 ```text
 shortly/
